@@ -1,0 +1,237 @@
+.order-picker-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid #dfd1d6;
+  border-radius: var(--radius-sm);
+  padding: 0 12px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+}
+
+.order-picker-trigger:hover {
+  border-color: #cfb9c1;
+}
+
+.order-picker-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-picker-trigger:focus-within,
+.order-date-trigger:has(button[aria-expanded="true"]),
+.order-picker-trigger[aria-expanded="true"] {
+  border-color: var(--rose-500);
+  box-shadow: 0 0 0 4px rgba(185, 83, 117, .10);
+}
+
+.order-picker-trigger > input.order-date-entry {
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.order-date-entry[aria-invalid="true"] {
+  color: var(--rose-700);
+}
+
+.order-date-error:empty {
+  display: none;
+}
+
+.order-picker-icon {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.order-picker-icon-button {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  padding: 0;
+  background: transparent;
+  color: var(--rose-700);
+}
+
+.order-date-trigger .order-picker-icon-button {
+  margin-right: -7px;
+}
+
+.order-picker-trigger > .order-picker-icon,
+.order-picker-icon-button:hover {
+  color: var(--rose-700);
+}
+
+.order-picker-icon-button:hover {
+  background: var(--surface-rose);
+}
+
+.order-picker-panel {
+  position: fixed;
+  inset: auto;
+  z-index: 30;
+  overflow: auto;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  overscroll-behavior: contain;
+}
+
+.order-picker-panel:not(.is-positioned) {
+  visibility: hidden;
+}
+
+.order-select-options {
+  padding: 5px;
+}
+
+.order-select-option {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 7px 11px;
+  cursor: pointer;
+}
+
+.order-select-option[aria-selected="true"] {
+  background: var(--surface-soft);
+  color: var(--rose-700);
+  font-weight: 700;
+}
+
+.order-select-option[aria-selected="true"]::after {
+  width: 8px;
+  height: 4px;
+  flex: 0 0 auto;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  content: "";
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.order-select-option.is-active,
+.order-select-option:hover {
+  background: var(--surface-rose);
+  color: var(--rose-700);
+}
+
+.order-calendar {
+  padding: 8px;
+}
+
+.order-calendar-head,
+.order-calendar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 10px;
+  padding: 2px 4px;
+  background: var(--surface-soft);
+}
+
+.order-calendar-month {
+  color: var(--rose-700);
+  font-size: .93rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.order-calendar-grid {
+  display: grid;
+  gap: 2px;
+  margin: 5px 0;
+}
+
+.order-calendar-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+
+.order-calendar-weekday {
+  padding: 3px 0;
+  color: var(--ink-soft);
+  font-size: .75rem;
+  font-weight: 750;
+}
+
+.order-calendar-day {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 1px;
+  background: transparent;
+  color: var(--ink);
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-calendar-day.is-other-month {
+  color: var(--ink-soft);
+}
+
+.order-calendar-day[aria-current="date"] {
+  border-color: var(--rose-300);
+  color: var(--rose-700);
+  font-weight: 800;
+}
+
+.order-calendar-day:hover {
+  background: var(--surface-rose);
+  color: var(--rose-700);
+}
+
+.order-calendar-day[aria-pressed="true"] {
+  background: var(--rose-700);
+  color: #fff;
+  font-weight: 800;
+}
+
+.order-calendar-action {
+  min-height: 37px;
+  border: 0;
+  border-radius: 8px;
+  padding: 3px 9px;
+  background: transparent;
+  color: var(--rose-700);
+  font-size: .84rem;
+  font-weight: 750;
+}
+
+.order-calendar-action:hover {
+  background: var(--surface-rose);
+}
+
+@media print {
+  .order-picker-panel {
+    display: none !important;
+  }
+}

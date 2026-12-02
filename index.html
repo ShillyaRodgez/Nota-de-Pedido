@@ -1,0 +1,1756 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff6f8">
+  <meta name="description" content="Gerador de nota simples de pedido com cálculo automático, prévia e impressão.">
+  <title>Nota de Pedido | Rodgez</title>
+  <link rel="icon" type="image/png" href="assets/logo-rodgez.png">
+  <link rel="stylesheet" href="controles.css?v=3">
+  <link rel="stylesheet" href="catalogo.css">
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #fff8fa;
+      --surface: #ffffff;
+      --surface-soft: #fff1f5;
+      --surface-rose: #fbe4ec;
+      --rose-100: #f9dce6;
+      --rose-300: #dfa0b5;
+      --rose-500: #b95375;
+      --rose-600: #9d3f61;
+      --rose-700: #7f2f4c;
+      --ink: #34282d;
+      --ink-soft: #716168;
+      --line: #eadce1;
+      --green: #4d6a47;
+      --green-soft: #e9f0e7;
+      --warning: #87531d;
+      --shadow: 0 18px 55px rgba(105, 50, 70, .10);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 11px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(circle at 7% 0%, rgba(249, 220, 230, .72), transparent 30rem),
+        radial-gradient(circle at 95% 25%, rgba(230, 238, 227, .58), transparent 27rem),
+        var(--canvas);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    select {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible {
+      outline: 3px solid rgba(185, 83, 117, .25);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      width: min(1500px, 100%);
+      margin: 0 auto;
+      padding: 22px clamp(16px, 3vw, 44px) 48px;
+    }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .brand-logo-frame {
+      display: grid;
+      width: 72px;
+      height: 72px;
+      flex: 0 0 72px;
+      place-items: center;
+    }
+
+    .brand-logo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 5px 9px rgba(70, 86, 66, .15));
+    }
+
+    .brand-eyebrow {
+      margin: 0 0 2px;
+      color: var(--rose-600);
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 1px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.65rem, 3vw, 2.25rem);
+      font-weight: 600;
+      letter-spacing: -.03em;
+      line-height: 1.08;
+    }
+
+    .brand-copy {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: .92rem;
+    }
+
+    .header-actions,
+    .preview-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 10px 17px;
+      background: none;
+      color: var(--ink);
+      font-weight: 750;
+      transition: transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      border-color: var(--rose-600);
+      background: var(--rose-600);
+      color: #fff;
+      box-shadow: 0 9px 22px rgba(157, 63, 97, .21);
+    }
+
+    .btn-primary:hover {
+      background: var(--rose-700);
+    }
+
+    .btn-soft {
+      border-color: var(--line);
+      background: rgba(255, 255, 255, .82);
+    }
+
+    .btn-soft:hover {
+      border-color: var(--rose-300);
+      background: #fff;
+    }
+
+    .btn-link {
+      min-height: auto;
+      padding: 5px 8px;
+      color: var(--rose-700);
+      font-size: .9rem;
+    }
+
+    .workspace {
+      display: grid;
+      gap: 20px;
+    }
+
+    .hero-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      border: 1px solid rgba(185, 83, 117, .14);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      background: rgba(255, 255, 255, .72);
+      backdrop-filter: blur(10px);
+    }
+
+    .hero-note p {
+      margin: 0;
+      color: var(--ink-soft);
+    }
+
+    .hero-note strong {
+      color: var(--ink);
+    }
+
+    .save-indicator {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 8px;
+      color: var(--green);
+      font-size: .88rem;
+      font-weight: 750;
+    }
+
+    .save-indicator::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      content: "";
+    }
+
+    .save-indicator.is-saving {
+      color: var(--rose-600);
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(430px, .92fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .editor-column {
+      display: grid;
+      gap: 18px;
+    }
+
+    .form-card {
+      overflow: hidden;
+      border: 1px solid rgba(234, 220, 225, .9);
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, .95);
+      box-shadow: 0 12px 38px rgba(105, 50, 70, .06);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1px solid var(--line);
+      padding: 19px 22px 16px;
+      background: linear-gradient(135deg, rgba(255, 241, 245, .92), rgba(255, 255, 255, .9));
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .section-kicker {
+      margin: 0 0 2px;
+      color: var(--rose-600);
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .card-body {
+      padding: 21px 22px 23px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 17px;
+    }
+
+    .form-grid.three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .field {
+      display: grid;
+      align-content: start;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label,
+    .field-label {
+      color: #59474f;
+      font-size: .88rem;
+      font-weight: 750;
+    }
+
+    .optional {
+      color: #9a8990;
+      font-weight: 500;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid #dfd1d6;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--ink);
+      transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #ad9da3;
+    }
+
+    input:hover,
+    select:hover,
+    textarea:hover {
+      border-color: #cfb9c1;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--rose-500);
+      box-shadow: 0 0 0 4px rgba(185, 83, 117, .10);
+      outline: none;
+    }
+
+    select {
+      appearance: none;
+      padding-right: 38px;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--rose-600) 50%),
+        linear-gradient(135deg, var(--rose-600) 50%, transparent 50%);
+      background-position:
+        calc(100% - 17px) 52%,
+        calc(100% - 12px) 52%;
+      background-repeat: no-repeat;
+      background-size: 5px 5px, 5px 5px;
+    }
+
+    textarea {
+      min-height: 94px;
+      resize: vertical;
+    }
+
+    .field-help {
+      margin: -1px 0 0;
+      color: #8c7a82;
+      font-size: .78rem;
+    }
+
+    .items-head,
+    .item-row {
+      grid-template-columns: minmax(0, 2.1fr) minmax(0, .8fr) minmax(0, .65fr) minmax(0, 1.05fr) minmax(0, 1fr) 36px;
+      gap: 8px;
+    }
+
+    .items-head {
+      display: grid;
+      align-items: end;
+      padding: 0 11px 9px;
+      color: var(--ink-soft);
+      font-size: .76rem;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .items-list {
+      display: grid;
+      gap: 11px;
+    }
+
+    .item-row {
+      display: grid;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px;
+      background: #fffcfd;
+    }
+
+    .item-row input {
+      min-width: 0;
+      min-height: 42px;
+      padding: 8px;
+    }
+
+    .item-total {
+      overflow: hidden;
+      color: var(--rose-700);
+      font-size: .92rem;
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .remove-item {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      background: transparent;
+      color: #986579;
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .remove-item:hover {
+      border-color: #f2cbd8;
+      background: #fff0f5;
+      color: var(--rose-700);
+    }
+
+    .items-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 16px;
+    }
+
+    .add-item {
+      color: var(--rose-700);
+      font-weight: 800;
+    }
+
+    .subtotal-mini {
+      color: var(--ink-soft);
+      font-size: .9rem;
+    }
+
+    .subtotal-mini strong {
+      margin-left: 5px;
+      color: var(--ink);
+      font-size: 1rem;
+    }
+
+    .money-combo {
+      display: grid;
+      grid-template-columns: 124px 1fr;
+      gap: 9px;
+    }
+
+    .preview-column {
+      position: sticky;
+      top: 18px;
+    }
+
+    .preview-shell {
+      border: 1px solid rgba(234, 220, 225, .95);
+      border-radius: 28px;
+      padding: 14px;
+      background: rgba(255, 255, 255, .6);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 6px 14px;
+    }
+
+    .preview-toolbar h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .preview-paper {
+      min-height: 720px;
+      overflow: hidden;
+      border: 1px solid #eee4e7;
+      border-radius: 18px;
+      padding: clamp(22px, 4vw, 42px);
+      background: #fff;
+    }
+
+    .preview-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 28px;
+      border-bottom: 2px solid var(--rose-100);
+      padding-bottom: 24px;
+    }
+
+    .preview-brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .preview-logo {
+      width: 64px;
+      height: 64px;
+      flex: 0 0 auto;
+      object-fit: contain;
+    }
+
+    .company-name {
+      margin: 0 0 4px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+
+    .preview-muted {
+      color: var(--ink-soft);
+      font-size: .82rem;
+    }
+
+    .preview-title-block {
+      flex: 0 0 auto;
+      text-align: right;
+    }
+
+    .preview-title-block h3 {
+      margin: 0 0 4px;
+      color: var(--rose-700);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.65rem;
+      font-weight: 600;
+      letter-spacing: -.03em;
+    }
+
+    .order-number {
+      color: var(--ink);
+      font-size: .9rem;
+      font-weight: 800;
+    }
+
+    .preview-info-grid {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 14px;
+      margin: 22px 0;
+    }
+
+    .preview-info-card {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 13px 14px;
+      background: #fffcfd;
+    }
+
+    .preview-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--rose-600);
+      font-size: .7rem;
+      font-weight: 850;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .preview-value {
+      color: var(--ink);
+      font-size: .88rem;
+      line-height: 1.45;
+    }
+
+    .preview-value strong {
+      font-size: .96rem;
+    }
+
+    .preview-table-wrap {
+      overflow-x: auto;
+    }
+
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem;
+    }
+
+    .preview-table th {
+      border-bottom: 1px solid var(--line);
+      padding: 9px 7px;
+      color: var(--ink-soft);
+      font-size: .68rem;
+      font-weight: 850;
+      letter-spacing: .05em;
+      text-align: left;
+      text-transform: uppercase;
+    }
+
+    .preview-table td {
+      border-bottom: 1px solid #f1e8eb;
+      padding: 12px 7px;
+      vertical-align: top;
+    }
+
+    .preview-table th:nth-child(n+2),
+    .preview-table td:nth-child(n+2) {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .item-description {
+      display: block;
+      font-weight: 750;
+    }
+
+    .item-code {
+      display: block;
+      margin-top: 2px;
+      color: var(--ink-soft);
+      font-size: .73rem;
+    }
+
+    .preview-bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr minmax(190px, .76fr);
+      gap: 24px;
+      margin-top: 20px;
+      align-items: start;
+    }
+
+    .detail-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .detail-block {
+      border-left: 3px solid var(--rose-100);
+      padding-left: 11px;
+    }
+
+    .detail-block p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: .8rem;
+      line-height: 1.48;
+    }
+
+    .totals-box {
+      display: grid;
+      gap: 8px;
+      border-radius: 14px;
+      padding: 15px;
+      background: var(--surface-soft);
+    }
+
+    .total-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--ink-soft);
+      font-size: .82rem;
+    }
+
+    .total-row strong {
+      color: var(--ink);
+      font-size: .88rem;
+    }
+
+    .total-row.grand {
+      border-top: 1px solid #e7cbd5;
+      margin-top: 3px;
+      padding-top: 10px;
+      color: var(--rose-700);
+      font-weight: 850;
+    }
+
+    .total-row.grand strong {
+      color: var(--rose-700);
+      font-size: 1.2rem;
+    }
+
+    .document-note {
+      margin-top: 26px;
+      border: 1px solid #ead8bc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fffaf1;
+      color: var(--warning);
+      font-size: .74rem;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .preview-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      border-top: 1px solid var(--line);
+      margin-top: 14px;
+      padding-top: 12px;
+      color: #95848b;
+      font-size: .7rem;
+    }
+
+    .empty-text {
+      color: #a08f96;
+      font-style: italic;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 20;
+      max-width: min(360px, calc(100vw - 44px));
+      border: 1px solid rgba(77, 106, 71, .18);
+      border-radius: 14px;
+      padding: 12px 15px;
+      background: #eff5ed;
+      color: #365031;
+      box-shadow: 0 15px 40px rgba(34, 48, 31, .16);
+      font-size: .9rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .app-footer {
+      margin-top: 24px;
+      color: var(--ink-soft);
+      font-size: .8rem;
+      text-align: center;
+    }
+
+    @media (max-width: 1120px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-column {
+        position: static;
+      }
+
+      .preview-shell {
+        max-width: 820px;
+        margin: 0 auto;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app-shell {
+        padding: 14px 12px 36px;
+      }
+
+      .site-header {
+        align-items: flex-start;
+        margin-bottom: 20px;
+      }
+
+      .brand-logo-frame {
+        width: 58px;
+        height: 58px;
+        flex-basis: 58px;
+      }
+
+      .brand-copy {
+        display: none;
+      }
+
+      .header-actions .btn-soft:first-child {
+        display: none;
+      }
+
+      .hero-note {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .form-grid,
+      .form-grid.three {
+        grid-template-columns: 1fr;
+      }
+
+      .card-head,
+      .card-body {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .items-head {
+        display: none;
+      }
+
+      .item-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) 38px;
+      }
+
+      .item-row .item-description-input {
+        grid-column: 1 / -2;
+      }
+
+      .item-row .item-code-input {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      .item-row [data-item-field="quantity"] {
+        grid-column: 2 / -1;
+        grid-row: 2;
+      }
+
+      .item-row [data-item-field="unitPrice"] {
+        grid-column: 1;
+        grid-row: 3;
+      }
+
+      .item-row .remove-item {
+        grid-column: 3;
+        grid-row: 1;
+      }
+
+      .item-row .item-total {
+        grid-column: 2 / -1;
+        grid-row: 3;
+        text-align: right;
+      }
+
+      .item-row input::placeholder {
+        opacity: 1;
+      }
+
+      .items-footer {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .preview-paper {
+        border-radius: 13px;
+        padding: 21px 17px;
+      }
+
+      .preview-top,
+      .preview-bottom-grid {
+        grid-template-columns: 1fr;
+        flex-direction: column;
+      }
+
+      .preview-title-block {
+        width: 100%;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+        text-align: left;
+      }
+
+      .preview-info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-bottom-grid {
+        display: grid;
+        gap: 18px;
+      }
+
+      .preview-footer {
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .site-header {
+        flex-direction: column;
+      }
+
+      .header-actions {
+        width: 100%;
+        justify-content: stretch;
+      }
+
+      .header-actions .btn {
+        flex: 1;
+      }
+
+      .money-combo {
+        grid-template-columns: 108px 1fr;
+      }
+
+      .preview-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 8mm;
+      }
+
+      body {
+        background: #fff;
+        color: #221c1f;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      .site-header,
+      .hero-note,
+      .editor-column,
+      .preview-toolbar,
+      .app-footer,
+      .toast {
+        display: none !important;
+      }
+
+      .app-shell,
+      .workspace,
+      .content-grid,
+      .preview-column,
+      .preview-shell {
+        display: block !important;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: #fff !important;
+        box-shadow: none !important;
+      }
+
+      .preview-column {
+        position: static !important;
+      }
+
+      .preview-paper {
+        width: 100%;
+        min-height: auto;
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+        padding: 8mm;
+      }
+
+      .preview-table tr,
+      .preview-info-card,
+      .totals-box,
+      .detail-block {
+        break-inside: avoid;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-logo-frame">
+          <img class="brand-logo" src="assets/logo-rodgez.png" alt="">
+        </div>
+        <div>
+          <p class="brand-eyebrow">Rodgez</p>
+          <h1>Nota de Pedido</h1>
+          <p class="brand-copy">Preencha, confira e entregue um resumo bonito do pedido.</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-soft" id="newOrderButton" type="button">Novo pedido</button>
+        <button class="btn btn-soft" id="saveButton" type="button">Salvar</button>
+        <button class="btn btn-primary" id="printButton" type="button">Imprimir / PDF</button>
+      </div>
+    </header>
+
+    <section class="workspace" aria-label="Gerador de nota de pedido">
+      <div class="hero-note">
+        <p><strong>Uma nota simples, do seu jeito.</strong> As alterações aparecem na prévia e ficam salvas somente neste navegador.</p>
+        <span class="save-indicator" id="saveIndicator" role="status" aria-live="polite">Tudo salvo</span>
+      </div>
+
+      <form id="orderForm" novalidate>
+        <div class="content-grid">
+          <div class="editor-column">
+            <section class="form-card">
+              <div class="card-head">
+                <div>
+                  <p class="section-kicker">Quem vende</p>
+                  <h2>Dados da empresa</h2>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="companyName">Nome ou razão social</label>
+                    <input id="companyName" name="companyName" autocomplete="organization" placeholder="Rodgez">
+                  </div>
+                  <div class="field">
+                    <label for="companyDocument">CNPJ ou CPF <span class="optional">(opcional)</span></label>
+                    <input id="companyDocument" name="companyDocument" inputmode="numeric" placeholder="00.000.000/0000-00">
+                  </div>
+                  <div class="field">
+                    <label for="companyPhone">Telefone / WhatsApp</label>
+                    <input id="companyPhone" name="companyPhone" autocomplete="tel" placeholder="(00) 00000-0000">
+                  </div>
+                  <div class="field">
+                    <label for="companyEmail">E-mail</label>
+                    <input id="companyEmail" name="companyEmail" type="email" autocomplete="email" placeholder="contato@empresa.com">
+                  </div>
+                  <div class="field full">
+                    <label for="companyAddress">Endereço</label>
+                    <input id="companyAddress" name="companyAddress" autocomplete="street-address" placeholder="Rua, número, bairro, cidade e estado">
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-card">
+              <div class="card-head">
+                <div>
+                  <p class="section-kicker">Identificação</p>
+                  <h2>Pedido e cliente</h2>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-grid three">
+                  <div class="field">
+                    <label for="orderNumber">Número do pedido</label>
+                    <input id="orderNumber" name="orderNumber" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="orderDate">Data do pedido</label>
+                    <input id="orderDate" name="orderDate" type="date">
+                  </div>
+                  <div class="field">
+                    <label for="orderStatus">Situação</label>
+                    <select id="orderStatus" name="orderStatus">
+                      <option>Aguardando confirmação</option>
+                      <option>Confirmado</option>
+                      <option>Em preparação</option>
+                      <option>Pronto para entrega</option>
+                      <option>Concluído</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="customerName">Nome do cliente</label>
+                    <input id="customerName" name="customerName" autocomplete="name" placeholder="Nome completo">
+                  </div>
+                  <div class="field">
+                    <label for="customerDocument">CPF / CNPJ <span class="optional">(opcional)</span></label>
+                    <input id="customerDocument" name="customerDocument" inputmode="numeric" placeholder="Documento">
+                  </div>
+                  <div class="field">
+                    <label for="customerPhone">Telefone / WhatsApp</label>
+                    <input id="customerPhone" name="customerPhone" autocomplete="tel" placeholder="(00) 00000-0000">
+                  </div>
+                  <div class="field">
+                    <label for="customerEmail">E-mail <span class="optional">(opcional)</span></label>
+                    <input id="customerEmail" name="customerEmail" type="email" autocomplete="email" placeholder="cliente@email.com">
+                  </div>
+                  <div class="field full">
+                    <label for="customerAddress">Endereço do cliente <span class="optional">(opcional)</span></label>
+                    <input id="customerAddress" name="customerAddress" autocomplete="street-address" placeholder="Rua, número, complemento, bairro, cidade e estado">
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-card">
+              <div class="card-head">
+                <div>
+                  <p class="section-kicker">Detalhamento</p>
+                  <h2>Itens do pedido</h2>
+                </div>
+              </div>
+              <div class="card-body">
+                <details class="product-catalog" id="productCatalog" open hidden>
+                  <summary>
+                    <span>Catálogo de produtos</span>
+                    <span class="catalog-count" id="catalogCount"></span>
+                  </summary>
+                  <div class="catalog-body">
+                    <div class="catalog-toolbar">
+                      <div class="field">
+                        <label for="catalogSearch">Buscar produto</label>
+                        <input id="catalogSearch" type="search" placeholder="Nome ou código" autocomplete="off">
+                      </div>
+                      <button class="btn btn-soft" id="catalogNewProduct" type="button">+ Cadastrar produto</button>
+                    </div>
+                    <p class="catalog-message" id="catalogMessage" role="status"></p>
+                    <ul class="catalog-results" id="catalogResults" aria-label="Produtos cadastrados"></ul>
+                  </div>
+                </details>
+                <div class="items-head" aria-hidden="true">
+                  <span>Descrição</span>
+                  <span>Código</span>
+                  <span>Qtd.</span>
+                  <span>Valor unitário</span>
+                  <span>Total</span>
+                  <span></span>
+                </div>
+                <div class="items-list" id="itemsList"></div>
+                <div class="items-footer">
+                  <button class="btn btn-link add-item" id="addItemButton" type="button">+ Adicionar item</button>
+                  <span class="subtotal-mini">Subtotal <strong id="editorSubtotal">R$ 0,00</strong></span>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-card">
+              <div class="card-head">
+                <div>
+                  <p class="section-kicker">Fechamento</p>
+                  <h2>Valores e pagamento</h2>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="discountValue">Desconto</label>
+                    <div class="money-combo">
+                      <select id="discountType" name="discountType" aria-label="Tipo de desconto">
+                        <option value="fixed">R$</option>
+                        <option value="percent">%</option>
+                      </select>
+                      <input id="discountValue" name="discountValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00">
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="shippingValue">Frete</label>
+                    <input id="shippingValue" name="shippingValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00">
+                  </div>
+                  <div class="field">
+                    <label for="paymentMethod">Forma de pagamento</label>
+                    <select id="paymentMethod" name="paymentMethod">
+                      <option value="">Selecione</option>
+                      <option>Pix</option>
+                      <option>Cartão de crédito</option>
+                      <option>Cartão de débito</option>
+                      <option>Dinheiro</option>
+                      <option>Boleto</option>
+                      <option>Transferência bancária</option>
+                      <option>Outro</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="paymentDetails">Condição de pagamento <span class="optional">(opcional)</span></label>
+                    <input id="paymentDetails" name="paymentDetails" placeholder="Ex.: 50% agora e 50% na entrega">
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-card">
+              <div class="card-head">
+                <div>
+                  <p class="section-kicker">Combinação final</p>
+                  <h2>Entrega e observações</h2>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="deliveryMethod">Forma de entrega</label>
+                    <select id="deliveryMethod" name="deliveryMethod">
+                      <option value="">Selecione</option>
+                      <option>Retirada no local</option>
+                      <option>Entrega própria</option>
+                      <option>Transportadora</option>
+                      <option>Correios</option>
+                      <option>Entrega digital</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="deliveryDate">Previsão de entrega</label>
+                    <input id="deliveryDate" name="deliveryDate" type="date">
+                  </div>
+                  <div class="field full">
+                    <label for="deliveryAddress">Local de entrega <span class="optional">(opcional)</span></label>
+                    <input id="deliveryAddress" name="deliveryAddress" placeholder="Use se for diferente do endereço do cliente">
+                  </div>
+                  <div class="field full">
+                    <label for="notes">Observações</label>
+                    <textarea id="notes" name="notes" placeholder="Inclua detalhes de personalização, prazos, cuidados ou outras combinações importantes."></textarea>
+                    <p class="field-help">Não inclua dados sensíveis que não sejam necessários para o pedido.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <aside class="preview-column" id="preview" aria-label="Prévia da nota de pedido">
+            <div class="preview-shell">
+              <div class="preview-toolbar">
+                <h2>Prévia do pedido</h2>
+                <div class="preview-actions">
+                  <button class="btn btn-primary" id="printPreviewButton" type="button">Imprimir / PDF</button>
+                </div>
+              </div>
+              <article class="preview-paper" id="previewPaper">
+                <div class="preview-top">
+                  <div class="preview-brand">
+                    <img class="preview-logo" src="assets/logo-rodgez.png" alt="">
+                    <div>
+                      <p class="company-name" id="previewCompanyName">Rodgez</p>
+                      <div class="preview-muted" id="previewCompanyDetails">Preencha seus dados ao lado</div>
+                    </div>
+                  </div>
+                  <div class="preview-title-block">
+                    <h3>Nota de pedido</h3>
+                    <div class="order-number" id="previewOrderNumber">Pedido —</div>
+                    <div class="preview-muted" id="previewOrderDate">Data —</div>
+                    <div class="preview-muted" id="previewOrderStatus">Aguardando confirmação</div>
+                  </div>
+                </div>
+
+                <div class="preview-info-grid">
+                  <div class="preview-info-card">
+                    <span class="preview-label">Cliente</span>
+                    <div class="preview-value" id="previewCustomer">Preencha os dados do cliente</div>
+                  </div>
+                  <div class="preview-info-card">
+                    <span class="preview-label">Entrega</span>
+                    <div class="preview-value" id="previewDelivery">A combinar</div>
+                  </div>
+                </div>
+
+                <div class="preview-table-wrap">
+                  <table class="preview-table">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Qtd.</th>
+                        <th>Unitário</th>
+                        <th>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody id="previewItems"></tbody>
+                  </table>
+                </div>
+
+                <div class="preview-bottom-grid">
+                  <div class="detail-stack">
+                    <div class="detail-block">
+                      <span class="preview-label">Pagamento</span>
+                      <p id="previewPayment">A combinar</p>
+                    </div>
+                    <div class="detail-block">
+                      <span class="preview-label">Observações</span>
+                      <p id="previewNotes">Sem observações.</p>
+                    </div>
+                  </div>
+                  <div class="totals-box">
+                    <div class="total-row"><span>Subtotal</span><strong id="previewSubtotal">R$ 0,00</strong></div>
+                    <div class="total-row"><span>Desconto</span><strong id="previewDiscount">− R$ 0,00</strong></div>
+                    <div class="total-row"><span>Frete</span><strong id="previewShipping">R$ 0,00</strong></div>
+                    <div class="total-row grand"><span>Total</span><strong id="previewTotal">R$ 0,00</strong></div>
+                  </div>
+                </div>
+
+                <div class="document-note"><strong>Atenção:</strong> este documento é apenas uma nota simples de pedido e não possui valor fiscal.</div>
+                <div class="preview-footer">
+                  <span id="previewFooterContact">Contato da empresa</span>
+                  <span>Gerado em <span id="generatedAt">—</span></span>
+                </div>
+              </article>
+            </div>
+          </aside>
+        </div>
+      </form>
+
+      <footer class="app-footer">
+        Seus dados ficam armazenados localmente neste navegador. Esta página não emite nota fiscal.
+      </footer>
+    </section>
+  </main>
+
+  <dialog class="catalog-dialog" id="catalogEditor" aria-labelledby="catalogEditorTitle">
+    <form id="catalogEditorForm">
+      <div class="catalog-dialog-heading">
+        <h2 id="catalogEditorTitle">Cadastrar produto</h2>
+        <button class="remove-item" id="catalogEditorClose" type="button" aria-label="Fechar cadastro">×</button>
+      </div>
+      <div class="catalog-editor-body">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="catalogProductName">Descrição do produto</label>
+            <input id="catalogProductName" required maxlength="150" autofocus>
+          </div>
+          <div class="field">
+            <label for="catalogProductCode">Código <span class="optional">(opcional)</span></label>
+            <input id="catalogProductCode" maxlength="50">
+          </div>
+          <div class="field">
+            <label for="catalogProductPrice">Valor unitário (R$)</label>
+            <input id="catalogProductPrice" type="text" inputmode="decimal" placeholder="0,00" required maxlength="20">
+          </div>
+        </div>
+        <p class="catalog-message" id="catalogEditorError" role="alert"></p>
+        <div class="catalog-editor-actions">
+          <button class="btn btn-link" id="catalogRemoveProduct" type="button" hidden>Excluir do catálogo</button>
+          <button class="btn btn-primary" type="submit">Salvar produto</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Pedido salvo neste navegador.</div>
+
+  <script src="controles.js?v=3"></script>
+  <script src="catalogo.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "nota-pedido-rosa.v1";
+      var STORAGE_VERSION = 2;
+      var DEFAULT_COMPANY_NAME = "Rodgez";
+      var form = document.getElementById("orderForm");
+      var syncOrderControls = typeof enhanceOrderControls === "function"
+        ? enhanceOrderControls(form)
+        : function () {};
+      var itemsList = document.getElementById("itemsList");
+      var saveIndicator = document.getElementById("saveIndicator");
+      var toast = document.getElementById("toast");
+      var saveTimer;
+      var toastTimer;
+
+      var currency = new Intl.NumberFormat("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+
+      function localISODate(date) {
+        var offset = date.getTimezoneOffset();
+        return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+      }
+
+      function datePlus(days) {
+        var date = new Date();
+        date.setDate(date.getDate() + days);
+        return localISODate(date);
+      }
+
+      function createOrderNumber() {
+        var now = new Date();
+        var year = String(now.getFullYear());
+        var month = String(now.getMonth() + 1).padStart(2, "0");
+        var day = String(now.getDate()).padStart(2, "0");
+        var suffix = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+        return "PED-" + year + month + day + "-" + suffix;
+      }
+
+      function defaultData() {
+        return {
+          companyName: DEFAULT_COMPANY_NAME,
+          companyDocument: "",
+          companyPhone: "",
+          companyEmail: "",
+          companyAddress: "",
+          orderNumber: createOrderNumber(),
+          orderDate: localISODate(new Date()),
+          orderStatus: "Aguardando confirmação",
+          customerName: "",
+          customerDocument: "",
+          customerPhone: "",
+          customerEmail: "",
+          customerAddress: "",
+          discountType: "fixed",
+          discountValue: "",
+          shippingValue: "",
+          paymentMethod: "",
+          paymentDetails: "",
+          deliveryMethod: "",
+          deliveryDate: datePlus(7),
+          deliveryAddress: "",
+          notes: "",
+          items: [
+            { description: "", code: "", quantity: 1, unitPrice: "" }
+          ]
+        };
+      }
+
+      function numberValue(value) {
+        var parsed = Number(String(value == null ? "" : value).replace(",", "."));
+        return Number.isFinite(parsed) ? parsed : 0;
+      }
+
+      function money(value) {
+        return currency.format(numberValue(value));
+      }
+
+      function escapeHTML(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function nl2br(value) {
+        return escapeHTML(value).replace(/\n/g, "<br>");
+      }
+
+      function formatDate(value) {
+        if (!value) return "—";
+        var parts = value.split("-");
+        if (parts.length !== 3) return value;
+        return parts[2] + "/" + parts[1] + "/" + parts[0];
+      }
+
+      function joinPresent(values, separator) {
+        return values.filter(function (value) {
+          return String(value || "").trim();
+        }).join(separator || " · ");
+      }
+
+      function createItemRow(item) {
+        var row = document.createElement("div");
+        row.className = "item-row";
+        row.innerHTML =
+          '<input class="item-description-input" data-item-field="description" aria-label="Descrição do item" placeholder="Descrição do produto ou serviço" value="' + escapeHTML(item.description || "") + '">' +
+          '<input class="item-code-input" data-item-field="code" aria-label="Código do item" placeholder="Código" value="' + escapeHTML(item.code || "") + '">' +
+          '<input data-item-field="quantity" aria-label="Quantidade" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Qtd." value="' + escapeHTML(item.quantity == null ? 1 : item.quantity) + '">' +
+          '<input data-item-field="unitPrice" aria-label="Valor unitário" type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$ 0,00" value="' + escapeHTML(item.unitPrice || "") + '">' +
+          '<span class="item-total" data-item-total>R$ 0,00</span>' +
+          '<button class="remove-item" type="button" aria-label="Remover item" title="Remover item">×</button>';
+
+        row.querySelector(".remove-item").addEventListener("click", function () {
+          if (itemsList.children.length === 1) {
+            row.querySelectorAll("input").forEach(function (input) {
+              input.value = input.dataset.itemField === "quantity" ? "1" : "";
+            });
+          } else {
+            row.remove();
+          }
+          handleChange();
+        });
+
+        row.querySelectorAll("input").forEach(function (input) {
+          input.addEventListener("input", handleChange);
+        });
+
+        itemsList.appendChild(row);
+        return row;
+      }
+
+      function readItems() {
+        return Array.from(itemsList.querySelectorAll(".item-row")).map(function (row) {
+          var result = {};
+          row.querySelectorAll("[data-item-field]").forEach(function (input) {
+            result[input.dataset.itemField] = input.value;
+          });
+          return result;
+        });
+      }
+
+      function addCatalogProduct(product) {
+        var item = {
+          description: product.description,
+          code: product.code,
+          unitPrice: product.unitPrice,
+          quantity: "1"
+        };
+        var currentItems = readItems();
+        var first = currentItems[0];
+        var row;
+        if (currentItems.length === 1 && !first.description.trim() && !first.code.trim() &&
+            !first.unitPrice && (!first.quantity || first.quantity === "1")) {
+          row = itemsList.firstElementChild;
+          row.querySelectorAll("[data-item-field]").forEach(function (input) {
+            input.value = item[input.dataset.itemField];
+          });
+        } else {
+          row = createItemRow(item);
+        }
+        handleChange();
+        row.querySelector('[data-item-field="quantity"]').focus();
+        showToast("Produto adicionado ao pedido.");
+      }
+
+      function collectData() {
+        var formData = new FormData(form);
+        var data = {};
+        formData.forEach(function (value, key) {
+          data[key] = value;
+        });
+        data.items = readItems();
+        return data;
+      }
+
+      function applyData(data) {
+        var fields = form.querySelectorAll("[name]");
+        fields.forEach(function (field) {
+          if (Object.prototype.hasOwnProperty.call(data, field.name)) {
+            field.value = data[field.name] == null ? "" : data[field.name];
+          }
+        });
+        syncOrderControls();
+        itemsList.innerHTML = "";
+        var items = Array.isArray(data.items) && data.items.length ? data.items : defaultData().items;
+        items.forEach(createItemRow);
+        render();
+      }
+
+      function calculate(data) {
+        var subtotal = data.items.reduce(function (sum, item) {
+          return sum + numberValue(item.quantity) * numberValue(item.unitPrice);
+        }, 0);
+        var rawDiscount = Math.max(0, numberValue(data.discountValue));
+        var discount = data.discountType === "percent"
+          ? subtotal * Math.min(rawDiscount, 100) / 100
+          : rawDiscount;
+        discount = Math.min(discount, subtotal);
+        var shipping = Math.max(0, numberValue(data.shippingValue));
+        return {
+          subtotal: subtotal,
+          discount: discount,
+          shipping: shipping,
+          total: Math.max(0, subtotal - discount + shipping)
+        };
+      }
+
+      function renderItemTotals() {
+        itemsList.querySelectorAll(".item-row").forEach(function (row) {
+          var quantity = row.querySelector('[data-item-field="quantity"]').value;
+          var unitPrice = row.querySelector('[data-item-field="unitPrice"]').value;
+          row.querySelector("[data-item-total]").textContent = money(numberValue(quantity) * numberValue(unitPrice));
+        });
+      }
+
+      function render() {
+        var data = collectData();
+        var totals = calculate(data);
+        renderItemTotals();
+
+        document.getElementById("editorSubtotal").textContent = money(totals.subtotal);
+        document.getElementById("previewCompanyName").textContent = data.companyName.trim() || DEFAULT_COMPANY_NAME;
+
+        var companyDetails = joinPresent([
+          data.companyDocument,
+          data.companyPhone,
+          data.companyEmail,
+          data.companyAddress
+        ]);
+        document.getElementById("previewCompanyDetails").textContent = companyDetails || "Preencha seus dados ao lado";
+
+        document.getElementById("previewOrderNumber").textContent = "Pedido " + (data.orderNumber.trim() || "—");
+        document.getElementById("previewOrderDate").textContent = "Data " + formatDate(data.orderDate);
+        document.getElementById("previewOrderStatus").textContent = data.orderStatus || "Aguardando confirmação";
+
+        var customerLines = [];
+        customerLines.push("<strong>" + escapeHTML(data.customerName.trim() || "Cliente não informado") + "</strong>");
+        var customerContact = joinPresent([data.customerDocument, data.customerPhone, data.customerEmail]);
+        if (customerContact) customerLines.push(escapeHTML(customerContact));
+        if (data.customerAddress.trim()) customerLines.push(escapeHTML(data.customerAddress));
+        document.getElementById("previewCustomer").innerHTML = customerLines.join("<br>");
+
+        var deliveryLines = [];
+        if (data.deliveryMethod) deliveryLines.push("<strong>" + escapeHTML(data.deliveryMethod) + "</strong>");
+        if (data.deliveryDate) deliveryLines.push("Previsão: " + escapeHTML(formatDate(data.deliveryDate)));
+        var effectiveAddress = data.deliveryAddress.trim() || data.customerAddress.trim();
+        if (effectiveAddress) deliveryLines.push(escapeHTML(effectiveAddress));
+        document.getElementById("previewDelivery").innerHTML = deliveryLines.length ? deliveryLines.join("<br>") : "A combinar";
+
+        var previewItems = document.getElementById("previewItems");
+        var itemRows = data.items.filter(function (item) {
+          return item.description.trim() || item.code.trim() || numberValue(item.unitPrice) || numberValue(item.quantity) !== 1;
+        });
+        if (!itemRows.length) {
+          previewItems.innerHTML = '<tr><td colspan="4" class="empty-text">Adicione os itens do pedido.</td></tr>';
+        } else {
+          previewItems.innerHTML = itemRows.map(function (item) {
+            var lineTotal = numberValue(item.quantity) * numberValue(item.unitPrice);
+            var code = item.code.trim() ? '<span class="item-code">Cód. ' + escapeHTML(item.code) + '</span>' : "";
+            return "<tr>" +
+              '<td><span class="item-description">' + escapeHTML(item.description.trim() || "Item sem descrição") + "</span>" + code + "</td>" +
+              "<td>" + escapeHTML(item.quantity || "0") + "</td>" +
+              "<td>" + escapeHTML(money(item.unitPrice)) + "</td>" +
+              "<td><strong>" + escapeHTML(money(lineTotal)) + "</strong></td>" +
+              "</tr>";
+          }).join("");
+        }
+
+        var payment = joinPresent([data.paymentMethod, data.paymentDetails], " — ");
+        document.getElementById("previewPayment").textContent = payment || "A combinar";
+        document.getElementById("previewNotes").innerHTML = data.notes.trim() ? nl2br(data.notes) : "Sem observações.";
+        document.getElementById("previewSubtotal").textContent = money(totals.subtotal);
+        document.getElementById("previewDiscount").textContent = "− " + money(totals.discount);
+        document.getElementById("previewShipping").textContent = money(totals.shipping);
+        document.getElementById("previewTotal").textContent = money(totals.total);
+
+        var footerContact = joinPresent([data.companyPhone, data.companyEmail]);
+        document.getElementById("previewFooterContact").textContent = footerContact || "Contato da empresa";
+        document.getElementById("generatedAt").textContent = new Date().toLocaleString("pt-BR", {
+          dateStyle: "short",
+          timeStyle: "short"
+        });
+      }
+
+      function writeStorage(showMessage) {
+        var payload = {
+          version: STORAGE_VERSION,
+          savedAt: new Date().toISOString(),
+          data: collectData()
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          saveIndicator.textContent = "Tudo salvo";
+          saveIndicator.classList.remove("is-saving");
+          if (showMessage) showToast("Pedido salvo neste navegador.");
+        } catch (error) {
+          saveIndicator.textContent = "Não foi possível salvar";
+          saveIndicator.classList.add("is-saving");
+          if (showMessage) showToast("O navegador não permitiu salvar os dados.");
+        }
+      }
+
+      function scheduleSave() {
+        clearTimeout(saveTimer);
+        saveIndicator.textContent = "Salvando…";
+        saveIndicator.classList.add("is-saving");
+        saveTimer = setTimeout(function () {
+          writeStorage(false);
+        }, 550);
+      }
+
+      function showToast(message) {
+        clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.add("show");
+        toastTimer = setTimeout(function () {
+          toast.classList.remove("show");
+        }, 2800);
+      }
+
+      function handleChange() {
+        render();
+        scheduleSave();
+      }
+
+      function loadStored() {
+        try {
+          var saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (saved && saved.data) {
+            var data = Object.assign(defaultData(), saved.data);
+            var needsBrandUpdate = (saved.version || 0) < STORAGE_VERSION;
+            data.companyName = needsBrandUpdate ? DEFAULT_COMPANY_NAME : String(data.companyName || "").trim() || DEFAULT_COMPANY_NAME;
+            applyData(data);
+            if (needsBrandUpdate) writeStorage(false);
+            return;
+          }
+        } catch (error) {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+        applyData(defaultData());
+      }
+
+      function newOrder() {
+        if (!window.confirm("Criar um novo pedido? Os dados do cliente e os itens atuais serão limpos. Os dados da empresa e o catálogo serão mantidos.")) {
+          return;
+        }
+        var current = collectData();
+        var fresh = defaultData();
+        ["companyName", "companyDocument", "companyPhone", "companyEmail", "companyAddress"].forEach(function (key) {
+          fresh[key] = current[key];
+        });
+        fresh.companyName = fresh.companyName.trim() || DEFAULT_COMPANY_NAME;
+        applyData(fresh);
+        writeStorage(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function printOrder() {
+        render();
+        writeStorage(false);
+        window.print();
+      }
+
+      form.addEventListener("input", function (event) {
+        if (!event.target.closest(".item-row, #productCatalog")) handleChange();
+      });
+      form.addEventListener("change", function (event) {
+        if (!event.target.closest("#productCatalog")) handleChange();
+      });
+
+      document.getElementById("addItemButton").addEventListener("click", function () {
+        createItemRow({ description: "", code: "", quantity: 1, unitPrice: "" });
+        handleChange();
+        var rows = itemsList.querySelectorAll(".item-row");
+        rows[rows.length - 1].querySelector(".item-description-input").focus();
+      });
+      document.getElementById("saveButton").addEventListener("click", function () {
+        writeStorage(true);
+      });
+      document.getElementById("newOrderButton").addEventListener("click", newOrder);
+      document.getElementById("printButton").addEventListener("click", printOrder);
+      document.getElementById("printPreviewButton").addEventListener("click", printOrder);
+      window.addEventListener("beforeprint", render);
+      window.addEventListener("beforeunload", function () {
+        writeStorage(false);
+      });
+
+      loadStored();
+      if (typeof enhanceProductCatalog === "function") {
+        enhanceProductCatalog(addCatalogProduct);
+      }
+    }());
+  </script>
+</body>
+</html>
