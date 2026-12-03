@@ -1209,9 +1209,9 @@
                     <select id="deliveryMethod" name="deliveryMethod">
                       <option value="">Selecione</option>
                       <option>Retirada no local</option>
-                      <option>Entrega própria</option>
-                      <option>Transportadora</option>
-                      <option>Correios</option>
+                      <option data-uses-customer-address>Entrega própria</option>
+                      <option data-uses-customer-address>Transportadora</option>
+                      <option data-uses-customer-address>Correios</option>
                       <option>Entrega digital</option>
                     </select>
                   </div>
@@ -1221,7 +1221,7 @@
                   </div>
                   <div class="field full">
                     <label for="deliveryAddress"><span id="deliveryAddressLabel">Local de entrega</span> <span class="optional">(opcional)</span></label>
-                    <input id="deliveryAddress" name="deliveryAddress" placeholder="Use se for diferente do endereço do cliente">
+                    <input id="deliveryAddress" name="deliveryAddress" placeholder="Informe um endereço de entrega, se necessário">
                   </div>
                   <div class="field full">
                     <label for="notes">Observações</label>
@@ -1605,12 +1605,14 @@
         if (data.deliveryMethod) deliveryLines.push("<strong>" + escapeHTML(data.deliveryMethod) + "</strong>");
         if (data.deliveryDate) deliveryLines.push("Previsão: " + escapeHTML(formatDate(data.deliveryDate)));
         var isPickup = data.deliveryMethod === "Retirada no local";
+        var usesCustomerAddress = form.elements.deliveryMethod.selectedOptions[0]?.hasAttribute("data-uses-customer-address");
         document.getElementById("deliveryAddressLabel").textContent = isPickup ? "Local de retirada" : "Local de entrega";
-        document.getElementById("deliveryAddress").placeholder = isPickup
-          ? "Informe o endereço para retirada"
-          : "Use se for diferente do endereço do cliente";
+        var addressPlaceholder = "Informe um endereço de entrega, se necessário";
+        if (isPickup) addressPlaceholder = "Informe o endereço para retirada";
+        if (usesCustomerAddress) addressPlaceholder = "Use se for diferente do endereço do cliente";
+        document.getElementById("deliveryAddress").placeholder = addressPlaceholder;
         var effectiveAddress = data.deliveryAddress.trim();
-        if (!effectiveAddress && !isPickup) effectiveAddress = data.customerAddress.trim();
+        if (!effectiveAddress && usesCustomerAddress) effectiveAddress = data.customerAddress.trim();
         if (effectiveAddress) deliveryLines.push(escapeHTML(effectiveAddress));
         document.getElementById("previewDelivery").innerHTML = deliveryLines.length ? deliveryLines.join("<br>") : "A combinar";
 
