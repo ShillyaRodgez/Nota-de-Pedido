@@ -379,6 +379,13 @@
   font-size: .82rem;
 }
 
+.catalog-product-details {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: .85rem;
+  white-space: pre-line;
+}
+
 .catalog-result-actions,
 .catalog-editor-actions {
   display: flex;
@@ -1789,8 +1796,12 @@
       <div class="catalog-editor-body">
         <div class="form-grid">
           <div class="field full">
-            <label for="catalogProductName">Descrição do produto</label>
+            <label for="catalogProductName">Nome do produto</label>
             <input id="catalogProductName" required maxlength="150" autofocus>
+          </div>
+          <div class="field full">
+            <label for="catalogProductDetails">Descrição <span class="optional">(opcional)</span></label>
+            <textarea id="catalogProductDetails" rows="3" maxlength="500" placeholder="Ex.: material, cor ou tamanho"></textarea>
           </div>
           <div class="field">
             <label for="catalogProductCode">Código <span class="optional">(opcional)</span></label>
@@ -2235,6 +2246,7 @@ function enhanceProductCatalog(addToOrder) {
   const editorTitle = document.getElementById("catalogEditorTitle");
   const editorError = document.getElementById("catalogEditorError");
   const nameField = document.getElementById("catalogProductName");
+  const detailsField = document.getElementById("catalogProductDetails");
   const codeField = document.getElementById("catalogProductCode");
   const priceField = document.getElementById("catalogProductPrice");
   const removeButton = document.getElementById("catalogRemoveProduct");
@@ -2246,10 +2258,13 @@ function enhanceProductCatalog(addToOrder) {
   function readProducts() {
     try {
       const stored = JSON.parse(localStorage.getItem(storageKey));
-      return Array.isArray(stored) ? stored.filter(function (product) {
+      if (!Array.isArray(stored)) return [];
+      return stored.filter(function (product) {
         return product && typeof product.id === "string" && typeof product.description === "string" &&
           typeof product.code === "string" && typeof product.unitPrice === "string";
-      }) : [];
+      }).map(function (product) {
+        return { ...product, details: typeof product.details === "string" ? product.details : "" };
+      });
     } catch (error) {
       return [];
     }
@@ -2291,7 +2306,7 @@ function enhanceProductCatalog(addToOrder) {
     const backup = {
       format: backupFormat,
       version: backupVersion,
-      products: products.map(({ id, description, code, unitPrice }) => ({ id, description, code, unitPrice }))
+      products: products.map(({ id, description, details, code, unitPrice }) => ({ id, description, details, code, unitPrice }))
     };
     const file = new Blob([JSON.stringify(backup)], { type: "application/json" });
     const url = URL.createObjectURL(file);
@@ -2308,12 +2323,15 @@ function enhanceProductCatalog(addToOrder) {
   function validateBackupProduct(product) {
     if (!product || typeof product.id !== "string" || typeof product.description !== "string" ||
         typeof product.code !== "string" || typeof product.unitPrice !== "string") return null;
+    if (product.details != null && typeof product.details !== "string") return null;
     const id = product.id.trim();
     const description = product.description.trim();
+    const details = (product.details ?? "").trim();
     const code = product.code.trim();
     const unitPrice = parsePrice(product.unitPrice);
-    if (!id || !description || description.length > 150 || code.length > 50 || unitPrice === null) return null;
-    return { id, description, code, unitPrice };
+    if (!id || !description || description.length > 150 || details.length > detailsField.maxLength ||
+        code.length > 50 || unitPrice === null) return null;
+    return { id, description, details, code, unitPrice };
   }
 
   function productKey(product) {
@@ -2343,28 +2361,39 @@ function enhanceProductCatalog(addToOrder) {
     }
 
     const next = readProducts();
-    const ids = new Set(next.map(product => product.id));
-    const keys = new Set(next.map(productKey));
+    const byId = new Map(next.map(product => [product.id, product]));
+    const byKey = new Map(next.map(product => [productKey(product), product]));
     let added = 0;
+    let filled = 0;
     for (const product of incoming) {
       const key = productKey(product);
-      if (ids.has(product.id) || keys.has(key)) continue;
+      const existing = byId.get(product.id) ?? byKey.get(key);
+      if (existing) {
+        if (!existing.details && product.details) {
+          existing.details = product.details;
+          filled++;
+        }
+        continue;
+      }
       next.push(product);
-      ids.add(product.id);
-      keys.add(key);
+      byId.set(product.id, product);
+      byKey.set(key, product);
       added++;
     }
 
-    if (added && !saveProducts(next, catalogMessage)) return;
+    if ((added || filled) && !saveProducts(next, catalogMessage)) return;
     products = next;
     search.value = "";
-    const skipped = incoming.length - added;
-    if (!added) render("Os produtos desse arquivo já estão no catálogo.");
-    else {
-      const imported = added === 1 ? "1 produto importado." : added + " produtos importados.";
-      const existing = skipped === 1 ? " 1 produto já estava cadastrado." : " " + skipped + " produtos já estavam cadastrados.";
-      render(imported + (skipped ? existing : ""));
+    if (!added && !filled) {
+      render("Os produtos desse arquivo já estão no catálogo.");
+      return;
     }
+    const messages = [];
+    const skipped = incoming.length - added - filled;
+    if (added) messages.push(added === 1 ? "1 produto importado." : added + " produtos importados.");
+    if (filled) messages.push(filled === 1 ? "1 descrição preenchida." : filled + " descrições preenchidas.");
+    if (skipped) messages.push(skipped === 1 ? "1 produto já estava cadastrado." : skipped + " produtos já estavam cadastrados.");
+    render(messages.join(" "));
   }
 
   function rowButton(text, label, className, handler) {
@@ -2387,6 +2416,12 @@ function enhanceProductCatalog(addToOrder) {
     const price = currency.format(Number(product.unitPrice));
     meta.textContent = product.code ? product.code + " · " + price : price;
     summary.append(name, meta);
+    if (product.details) {
+      const details = document.createElement("p");
+      details.className = "catalog-product-details";
+      details.textContent = product.details;
+      summary.append(details);
+    }
 
     const actions = document.createElement("div");
     actions.className = "catalog-result-actions";
@@ -2401,7 +2436,7 @@ function enhanceProductCatalog(addToOrder) {
   function render(message = "") {
     const query = searchText(search.value.trim());
     visibleProducts = products.filter(function (product) {
-      return searchText(product.description + " " + product.code).includes(query);
+      return searchText(product.description + " " + product.code + " " + product.details).includes(query);
     }).sort(function (a, b) {
       return a.description.localeCompare(b.description, "pt-BR");
     });
@@ -2418,6 +2453,7 @@ function enhanceProductCatalog(addToOrder) {
     editorTitle.textContent = product ? "Editar produto" : "Cadastrar produto";
     editorError.textContent = "";
     nameField.value = product?.description ?? "";
+    detailsField.value = product?.details ?? "";
     codeField.value = product?.code ?? "";
     priceField.value = product ? product.unitPrice.replace(".", ",") : "";
     nameField.setCustomValidity("");
@@ -2436,10 +2472,10 @@ function enhanceProductCatalog(addToOrder) {
 
   editorForm.addEventListener("submit", function (event) {
     event.preventDefault();
-    const description = nameField.value.trim();
+    const name = nameField.value.trim();
     const unitPrice = parsePrice(priceField.value);
-    if (!description) {
-      nameField.setCustomValidity("Informe a descrição do produto.");
+    if (!name) {
+      nameField.setCustomValidity("Informe o nome do produto.");
       nameField.reportValidity();
       return;
     }
@@ -2457,7 +2493,8 @@ function enhanceProductCatalog(addToOrder) {
     }
     const product = {
       id: editingId ?? crypto.getRandomValues(new Uint32Array(2)).join("-"),
-      description,
+      description: name,
+      details: detailsField.value.trim(),
       code: codeField.value.trim(),
       unitPrice
     };
