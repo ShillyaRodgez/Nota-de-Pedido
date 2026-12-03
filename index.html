@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#fff6f8">
   <meta name="description" content="Gerador de nota simples de pedido com cálculo automático, prévia e impressão.">
   <title>Nota de Pedido | Rodgez</title>
-  <link rel="icon" type="image/png" href="assets/logo-rodgez.png">
+  <link rel="icon" type="image/svg+xml" href="assets/logo-rodgez-rosa.svg">
   <link rel="stylesheet" href="controles.css?v=3">
   <link rel="stylesheet" href="catalogo.css">
   <style>
@@ -108,7 +108,7 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
-      filter: drop-shadow(0 5px 9px rgba(70, 86, 66, .15));
+      filter: drop-shadow(0 5px 9px rgba(105, 50, 70, .15));
     }
 
     .brand-eyebrow {
@@ -1002,7 +1002,7 @@
     <header class="site-header">
       <div class="brand">
         <div class="brand-logo-frame">
-          <img class="brand-logo" src="assets/logo-rodgez.png" alt="">
+          <img class="brand-logo" src="assets/logo-rodgez-rosa.svg" alt="">
         </div>
         <div>
           <p class="brand-eyebrow">Rodgez</p>
@@ -1220,7 +1220,7 @@
                     <input id="deliveryDate" name="deliveryDate" type="date">
                   </div>
                   <div class="field full">
-                    <label for="deliveryAddress">Local de entrega <span class="optional">(opcional)</span></label>
+                    <label for="deliveryAddress"><span id="deliveryAddressLabel">Local de entrega</span> <span class="optional">(opcional)</span></label>
                     <input id="deliveryAddress" name="deliveryAddress" placeholder="Use se for diferente do endereço do cliente">
                   </div>
                   <div class="field full">
@@ -1244,7 +1244,7 @@
               <article class="preview-paper" id="previewPaper">
                 <div class="preview-top">
                   <div class="preview-brand">
-                    <img class="preview-logo" src="assets/logo-rodgez.png" alt="">
+                    <img class="preview-logo" src="assets/logo-rodgez-rosa.svg" alt="">
                     <div>
                       <p class="company-name" id="previewCompanyName">Rodgez</p>
                       <div class="preview-muted" id="previewCompanyDetails">Preencha seus dados ao lado</div>
@@ -1604,7 +1604,13 @@
         var deliveryLines = [];
         if (data.deliveryMethod) deliveryLines.push("<strong>" + escapeHTML(data.deliveryMethod) + "</strong>");
         if (data.deliveryDate) deliveryLines.push("Previsão: " + escapeHTML(formatDate(data.deliveryDate)));
-        var effectiveAddress = data.deliveryAddress.trim() || data.customerAddress.trim();
+        var isPickup = data.deliveryMethod === "Retirada no local";
+        document.getElementById("deliveryAddressLabel").textContent = isPickup ? "Local de retirada" : "Local de entrega";
+        document.getElementById("deliveryAddress").placeholder = isPickup
+          ? "Informe o endereço para retirada"
+          : "Use se for diferente do endereço do cliente";
+        var effectiveAddress = data.deliveryAddress.trim();
+        if (!effectiveAddress && !isPickup) effectiveAddress = data.customerAddress.trim();
         if (effectiveAddress) deliveryLines.push(escapeHTML(effectiveAddress));
         document.getElementById("previewDelivery").innerHTML = deliveryLines.length ? deliveryLines.join("<br>") : "A combinar";
 
